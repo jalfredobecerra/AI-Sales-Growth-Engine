@@ -1,0 +1,365 @@
+{
+  "name": "AI Sales & Growth Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "febca0d8-c585-4777-8f3e-a9f15e9c8fed",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.apollo.io/v1/mixed_people/search",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        0
+      ],
+      "id": "fdfd18ab-d104-450d-b239-1ad0a65bb6cf",
+      "name": "Pull Leads — Apollo.io"
+    },
+    {
+      "parameters": {
+        "url": "https://nubela.co/proxycurl/api/v2/linkedin",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "0eb51907-fccf-4dae-9ebd-d4b0d0692e44",
+      "name": "Enrich Lead — Context"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-20250514\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a B2B sales assistant for Zolvo, a fintech that automates invoice reconciliation. Write a short, personalized cold outreach message for: Name: {{$json.name}}, Title: {{$json.title}}, Company: {{$json.company}}, Recent activity: {{$json.linkedin_post}}. Max 4 sentences. Lead with their pain, not our product.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        0
+      ],
+      "id": "dbe98292-d1bd-4209-883f-358747586356",
+      "name": "Generate Message — LLM"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "8c202059-59cc-460b-9dbe-4115bc8ca4ff",
+      "name": "Send Outreach — Gmail",
+      "webhookId": "77e83cf9-5922-465f-8d29-980b72b8a708"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "c91a8510-448c-428f-b49d-d3f0a8e8c1cc",
+      "name": "Log Lead — Supabase"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "e73ad664-4b01-45fd-83b9-d0f4f8d929d4",
+      "name": "Wait for Reply",
+      "webhookId": "5fee0b54-7b00-4afb-994c-428b26aeddca"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "c1f7e7a6-65b2-47c6-b839-c446a0dad148",
+      "name": "Classify Intent — LLM"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7959e8c9-442f-4b38-ab60-cc9952216f19",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        0
+      ],
+      "id": "395c541c-3003-4ac8-b261-3d9e6618da15",
+      "name": "Is Lead Interested?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        -32
+      ],
+      "id": "2e07d17b-4cac-40b9-b78b-e5a406dce81e",
+      "name": "Send Calendly Link — Gmail",
+      "webhookId": "07eb62aa-4499-41fc-8ddd-47deeac515a1"
+    },
+    {
+      "parameters": {
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1936,
+        -32
+      ],
+      "id": "255c802c-fd5d-4f6d-b247-16a181ece20e",
+      "name": "Notify Sales Rep — Slack",
+      "webhookId": "29c79ac5-8a94-45c0-9ee7-8a8f12677978"
+    },
+    {
+      "parameters": {
+        "operation": "update"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        16
+      ],
+      "id": "32809d51-6d8e-490e-b027-ec276edc8228",
+      "name": "Update Lead — Supabase"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1728,
+        160
+      ],
+      "id": "47c42ee6-a084-4edc-b0cd-cb904dad7ec4",
+      "name": "Nurture Sequence — LLM"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pull Leads — Apollo.io",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull Leads — Apollo.io": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead — Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Lead — Context": {
+      "main": [
+        [
+          {
+            "node": "Generate Message — LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Message — LLM": {
+      "main": [
+        [
+          {
+            "node": "Send Outreach — Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Outreach — Gmail": {
+      "main": [
+        [
+          {
+            "node": "Log Lead — Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lead — Supabase": {
+      "main": [
+        [
+          {
+            "node": "Wait for Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Reply": {
+      "main": [
+        [
+          {
+            "node": "Classify Intent — LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Intent — LLM": {
+      "main": [
+        [
+          {
+            "node": "Is Lead Interested?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Lead Interested?": {
+      "main": [
+        [
+          {
+            "node": "Send Calendly Link — Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nurture Sequence — LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Calendly Link — Gmail": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales Rep — Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Sales Rep — Slack": {
+      "main": [
+        [
+          {
+            "node": "Update Lead — Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3f79d417-8b06-4285-9578-fe6bdde29e56",
+  "meta": {
+    "instanceId": "9a966a76198b83579f092178d214282593437d35f824e7b7897fe94eeaade647"
+  },
+  "id": "xZ9aaGTlvYTlsLVy",
+  "tags": []
+}
